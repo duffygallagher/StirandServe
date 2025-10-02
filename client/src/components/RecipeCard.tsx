@@ -1,0 +1,97 @@
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Heart, Clock, ChefHat } from "lucide-react";
+import { useState } from "react";
+
+export interface Recipe {
+  id: string;
+  name: string;
+  description: string;
+  image: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  prepTime: string;
+  ingredients: Array<{ name: string; amount: string }>;
+  instructions: string[];
+  matchedIngredients?: number;
+  totalIngredients?: number;
+}
+
+interface RecipeCardProps {
+  recipe: Recipe;
+  onViewDetails: (recipe: Recipe) => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: (id: string) => void;
+}
+
+export function RecipeCard({ recipe, onViewDetails, isFavorite = false, onToggleFavorite }: RecipeCardProps) {
+  const [favorite, setFavorite] = useState(isFavorite);
+
+  const handleFavoriteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFavorite(!favorite);
+    onToggleFavorite?.(recipe.id);
+  };
+
+  const matchPercentage = recipe.matchedIngredients && recipe.totalIngredients
+    ? Math.round((recipe.matchedIngredients / recipe.totalIngredients) * 100)
+    : 100;
+
+  return (
+    <Card 
+      className="overflow-hidden hover-elevate cursor-pointer group"
+      onClick={() => onViewDetails(recipe)}
+      data-testid={`card-recipe-${recipe.id}`}
+    >
+      <div className="relative aspect-video overflow-hidden">
+        <img 
+          src={recipe.image} 
+          alt={recipe.name}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+        <div className="absolute top-3 right-3">
+          <Button
+            size="icon"
+            variant="secondary"
+            className="h-8 w-8 rounded-full"
+            onClick={handleFavoriteClick}
+            data-testid={`button-favorite-${recipe.id}`}
+          >
+            <Heart className={`h-4 w-4 ${favorite ? 'fill-current' : ''}`} />
+          </Button>
+        </div>
+        <div className="absolute bottom-3 left-3 right-3">
+          <h3 className="font-serif text-xl font-semibold text-white mb-1">
+            {recipe.name}
+          </h3>
+        </div>
+      </div>
+      
+      <div className="p-4 space-y-3">
+        <p className="text-sm text-muted-foreground line-clamp-2">
+          {recipe.description}
+        </p>
+        
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary" className="text-xs">
+            <ChefHat className="h-3 w-3 mr-1" />
+            {recipe.difficulty}
+          </Badge>
+          <Badge variant="secondary" className="text-xs">
+            <Clock className="h-3 w-3 mr-1" />
+            {recipe.prepTime}
+          </Badge>
+          {recipe.matchedIngredients !== undefined && recipe.totalIngredients !== undefined && (
+            <Badge 
+              variant={matchPercentage === 100 ? "default" : "outline"}
+              className="text-xs"
+            >
+              {recipe.matchedIngredients}/{recipe.totalIngredients} ingredients
+            </Badge>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
