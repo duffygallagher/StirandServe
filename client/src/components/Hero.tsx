@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
-import heroImage from "@assets/stock_images/vibrant_colorful_coc_f98bf15c.jpg";
+import heroImage from "@assets/stock_images/bar_back_bartender_s_7a36404f.jpg";
 
 interface HeroProps {
   onGetStarted: () => void;
