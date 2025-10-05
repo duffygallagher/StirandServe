@@ -160,7 +160,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Wine className="h-6 w-6 text-primary" />
-            <span className="font-serif text-xl font-semibold">Cocktail Creator</span>
+            <span className="font-serif text-xl font-semibold">Stir & Serve</span>
           </div>
           <ThemeToggle />
         </div>
