@@ -4,10 +4,23 @@ import { storage } from "./storage";
 import { generateCocktailRecipes } from "./openai";
 import { generateRecipeRequestSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Generate cocktail recipes using AI
-  app.post("/api/recipes/generate", async (req, res) => {
+  await setupAuth(app);
+
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  app.post("/api/recipes/generate", isAuthenticated, async (req: any, res) => {
     try {
       const validation = generateRecipeRequestSchema.safeParse(req.body);
       
@@ -19,18 +32,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { ingredients } = validation.data;
 
-      // Check if OpenAI API key is configured
       if (!process.env.OPENAI_API_KEY) {
         return res.status(500).json({ 
           error: "OpenAI API key not configured. Please add OPENAI_API_KEY to your environment variables." 
         });
       }
 
+      const userId = req.user.claims.sub;
       const recipes = await generateCocktailRecipes(ingredients);
       
-      // Save generated recipes to storage
       const savedRecipes = await Promise.all(
-        recipes.map(recipe => storage.saveRecipe(recipe))
+        recipes.map(recipe => storage.saveRecipe({
+          ...recipe,
+          userId,
+          ingredients: recipe.ingredients as any,
+          instructions: recipe.instructions as any,
+        }))
       );
 
       res.json({ recipes: savedRecipes });
@@ -42,8 +59,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all saved recipes
-  app.get("/api/recipes", async (_req, res) => {
+  app.get("/api/recipes", isAuthenticated, async (_req, res) => {
     try {
       const recipes = await storage.getAllRecipes();
       res.json({ recipes });
@@ -55,8 +71,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get a specific recipe
-  app.get("/api/recipes/:id", async (req, res) => {
+  app.get("/api/recipes/user/:userId", isAuthenticated, async (req: any, res) => {
+    try {
+      const requestingUserId = req.user.claims.sub;
+      const targetUserId = req.params.userId;
+      
+      if (requestingUserId !== targetUserId) {
+        return res.status(403).json({ 
+          error: "You can only view your own recipes" 
+        });
+      }
+
+      const recipes = await storage.getRecipesByUser(targetUserId);
+      res.json({ recipes });
+    } catch (error) {
+      console.error("Error in /api/recipes/user/:userId:", error);
+      res.status(500).json({ 
+        error: "Failed to retrieve user recipes" 
+      });
+    }
+  });
+
+  app.get("/api/recipes/:id", isAuthenticated, async (req, res) => {
     try {
       const recipe = await storage.getRecipe(req.params.id);
       
@@ -73,9 +109,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete a recipe
-  app.delete("/api/recipes/:id", async (req, res) => {
+  app.delete("/api/recipes/:id", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
+      const recipe = await storage.getRecipe(req.params.id);
+      
+      if (!recipe) {
+        return res.status(404).json({ error: "Recipe not found" });
+      }
+
+      if (recipe.userId !== userId) {
+        return res.status(403).json({ 
+          error: "You can only delete your own recipes" 
+        });
+      }
+
       const deleted = await storage.deleteRecipe(req.params.id);
       
       if (!deleted) {
