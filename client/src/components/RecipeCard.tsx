@@ -22,22 +22,30 @@ export function RecipeCard({ recipe, onViewDetails }: RecipeCardProps) {
   const [favorite, setFavorite] = useState(false);
 
   useEffect(() => {
-    const favorites = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]') as string[];
-    setFavorite(favorites.includes(recipe.id));
+    try {
+      const favorites = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]') as string[];
+      setFavorite(favorites.includes(recipe.id));
+    } catch (e) {
+      console.error('Failed to load favorites:', e);
+    }
   }, [recipe.id]);
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const favorites = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]') as string[];
-    
-    if (favorite) {
-      const updated = favorites.filter(id => id !== recipe.id);
-      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(updated));
-      setFavorite(false);
-    } else {
-      favorites.push(recipe.id);
-      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
-      setFavorite(true);
+    try {
+      const favorites = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]') as string[];
+      
+      if (favorite) {
+        const updated = favorites.filter(id => id !== recipe.id);
+        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(updated));
+        setFavorite(false);
+      } else {
+        favorites.push(recipe.id);
+        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+        setFavorite(true);
+      }
+    } catch (e) {
+      console.error('Failed to update favorites:', e);
     }
   };
 
