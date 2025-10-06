@@ -1,37 +1,37 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type Recipe } from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  saveRecipe(recipe: Recipe): Promise<Recipe>;
+  getRecipe(id: string): Promise<Recipe | undefined>;
+  getAllRecipes(): Promise<Recipe[]>;
+  deleteRecipe(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private recipes: Map<string, Recipe>;
 
   constructor() {
-    this.users = new Map();
+    this.recipes = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async saveRecipe(recipe: Recipe): Promise<Recipe> {
+    const id = recipe.id || randomUUID();
+    const recipeWithId = { ...recipe, id };
+    this.recipes.set(id, recipeWithId);
+    return recipeWithId;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getRecipe(id: string): Promise<Recipe | undefined> {
+    return this.recipes.get(id);
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getAllRecipes(): Promise<Recipe[]> {
+    return Array.from(this.recipes.values());
+  }
+
+  async deleteRecipe(id: string): Promise<boolean> {
+    return this.recipes.delete(id);
   }
 }
 
