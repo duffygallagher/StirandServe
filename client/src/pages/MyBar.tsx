@@ -9,7 +9,6 @@ import { Wine, Save, Sparkles, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
 
 const MY_BAR_STORAGE_KEY = 'stir-and-serve-my-bar';
 
@@ -33,7 +32,11 @@ export default function MyBar() {
 
   const generateMutation = useMutation({
     mutationFn: async (ingredients: string[]) => {
-      const response = await apiRequest("POST", "/api/recipes/generate", { ingredients });
+      const response = await apiRequest("/api/recipes/generate", {
+        method: "POST",
+        body: JSON.stringify({ ingredients }),
+        headers: { "Content-Type": "application/json" },
+      });
       const data = await response.json() as { recipes: Recipe[] };
       return data;
     },
@@ -45,17 +48,6 @@ export default function MyBar() {
       });
     },
     onError: (error: Error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
       toast({
         title: "Error generating recipes",
         description: error.message,
