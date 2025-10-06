@@ -4,9 +4,7 @@ import { IngredientSelector } from "@/components/IngredientSelector";
 import { RecipeCard, type Recipe } from "@/components/RecipeCard";
 import { RecipeDetailModal } from "@/components/RecipeDetailModal";
 import { EmptyState } from "@/components/EmptyState";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { Button } from "@/components/ui/button";
-import { Wine } from "lucide-react";
+import { Header } from "@/components/Header";
 
 import margaritaImage from "@assets/stock_images/classic_margarita_co_70d0855e.jpg";
 import mojitoImage from "@assets/stock_images/mojito_cocktail_with_4f7f06ea.jpg";
@@ -156,15 +154,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Wine className="h-6 w-6 text-primary" />
-            <span className="font-serif text-xl font-semibold">Stir & Serve</span>
-          </div>
-          <ThemeToggle />
-        </div>
-      </header>
+      <Header />
 
       <div className="pt-16">
         <Hero onGetStarted={handleGetStarted} />
