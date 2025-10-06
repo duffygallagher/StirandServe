@@ -5,138 +5,46 @@ import { RecipeCard, type Recipe } from "@/components/RecipeCard";
 import { RecipeDetailModal } from "@/components/RecipeDetailModal";
 import { EmptyState } from "@/components/EmptyState";
 import { Header } from "@/components/Header";
+import { Button } from "@/components/ui/button";
+import { Sparkles, Loader2 } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
-import margaritaImage from "@assets/stock_images/classic_margarita_co_70d0855e.jpg";
-import mojitoImage from "@assets/stock_images/mojito_cocktail_with_4f7f06ea.jpg";
-import maiTaiImage from "@assets/stock_images/tropical_mai_tai_coc_6d6095db.jpg";
-import cosmopolitanImage from "@assets/stock_images/cosmopolitan_pink_co_88d6ae64.jpg";
-import oldFashionedImage from "@assets/stock_images/whiskey_old_fashione_c81ddd91.jpg";
-
-//todo: remove mock functionality
-const MOCK_RECIPES: Recipe[] = [
-  {
-    id: "1",
-    name: "Classic Margarita",
-    description: "A refreshing blend of tequila, lime juice, and orange liqueur served in a salt-rimmed glass.",
-    image: margaritaImage,
-    difficulty: "Easy",
-    prepTime: "5 min",
-    ingredients: [
-      { name: "Tequila", amount: "2 oz" },
-      { name: "Fresh Lime Juice", amount: "1 oz" },
-      { name: "Triple Sec", amount: "0.5 oz" },
-      { name: "Salt", amount: "for rim" }
-    ],
-    instructions: [
-      "Rim a chilled glass with salt",
-      "Add tequila, lime juice, and triple sec to a shaker with ice",
-      "Shake vigorously for 10-15 seconds",
-      "Strain into the prepared glass over fresh ice",
-      "Garnish with a lime wheel"
-    ],
-    matchedIngredients: 3,
-    totalIngredients: 4
-  },
-  {
-    id: "2",
-    name: "Mojito",
-    description: "A refreshing Cuban highball with white rum, lime, mint, sugar, and soda water.",
-    image: mojitoImage,
-    difficulty: "Easy",
-    prepTime: "5 min",
-    ingredients: [
-      { name: "White Rum", amount: "2 oz" },
-      { name: "Fresh Lime Juice", amount: "1 oz" },
-      { name: "Simple Syrup", amount: "0.5 oz" },
-      { name: "Fresh Mint Leaves", amount: "8-10 leaves" },
-      { name: "Soda Water", amount: "2 oz" }
-    ],
-    instructions: [
-      "Muddle mint leaves and simple syrup in a glass",
-      "Add lime juice and rum",
-      "Fill glass with ice",
-      "Top with soda water and stir gently",
-      "Garnish with mint sprig and lime wheel"
-    ],
-    matchedIngredients: 4,
-    totalIngredients: 5
-  },
-  {
-    id: "3",
-    name: "Mai Tai",
-    description: "A tropical Polynesian-style cocktail with rum, orange liqueur, and fresh lime.",
-    image: maiTaiImage,
-    difficulty: "Medium",
-    prepTime: "7 min",
-    ingredients: [
-      { name: "White Rum", amount: "1.5 oz" },
-      { name: "Dark Rum", amount: "0.5 oz" },
-      { name: "Orange Liqueur", amount: "0.5 oz" },
-      { name: "Fresh Lime Juice", amount: "0.75 oz" },
-      { name: "Simple Syrup", amount: "0.5 oz" }
-    ],
-    instructions: [
-      "Add white rum, orange liqueur, lime juice, and simple syrup to shaker with ice",
-      "Shake well until chilled",
-      "Strain into a rocks glass filled with crushed ice",
-      "Float dark rum on top",
-      "Garnish with mint sprig and lime wheel"
-    ],
-    matchedIngredients: 4,
-    totalIngredients: 5
-  },
-  {
-    id: "4",
-    name: "Cosmopolitan",
-    description: "An elegant pink cocktail with vodka, cranberry juice, lime, and orange liqueur.",
-    image: cosmopolitanImage,
-    difficulty: "Easy",
-    prepTime: "5 min",
-    ingredients: [
-      { name: "Vodka", amount: "1.5 oz" },
-      { name: "Triple Sec", amount: "0.5 oz" },
-      { name: "Cranberry Juice", amount: "1 oz" },
-      { name: "Fresh Lime Juice", amount: "0.5 oz" }
-    ],
-    instructions: [
-      "Add all ingredients to a shaker with ice",
-      "Shake vigorously for 10 seconds",
-      "Strain into a chilled martini glass",
-      "Garnish with an orange twist or lime wheel"
-    ],
-    matchedIngredients: 4,
-    totalIngredients: 4
-  },
-  {
-    id: "5",
-    name: "Old Fashioned",
-    description: "A timeless whiskey cocktail with bitters, sugar, and a citrus twist.",
-    image: oldFashionedImage,
-    difficulty: "Easy",
-    prepTime: "5 min",
-    ingredients: [
-      { name: "Bourbon or Whiskey", amount: "2 oz" },
-      { name: "Simple Syrup", amount: "0.25 oz" },
-      { name: "Angostura Bitters", amount: "2-3 dashes" },
-      { name: "Orange Peel", amount: "1 twist" }
-    ],
-    instructions: [
-      "Add simple syrup and bitters to a rocks glass",
-      "Add a large ice cube",
-      "Pour whiskey over ice and stir gently",
-      "Express orange peel oils over the drink and drop it in",
-      "Optionally garnish with a cherry"
-    ],
-    matchedIngredients: 3,
-    totalIngredients: 4
-  }
-];
 
 export default function Home() {
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
   const selectorRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  const generateMutation = useMutation({
+    mutationFn: async (ingredients: string[]) => {
+      const response = await apiRequest("/api/recipes/generate", {
+        method: "POST",
+        body: JSON.stringify({ ingredients }),
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await response.json() as { recipes: Recipe[] };
+      return data;
+    },
+    onSuccess: (data) => {
+      setRecipes(data.recipes);
+      toast({
+        title: "Recipes generated!",
+        description: `Found ${data.recipes.length} cocktail${data.recipes.length !== 1 ? 's' : ''} you can make.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error generating recipes",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleGetStarted = () => {
     selectorRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -147,10 +55,17 @@ export default function Home() {
     setModalOpen(true);
   };
 
-  //todo: remove mock functionality - filter based on actual ingredients
-  const filteredRecipes = selectedIngredients.length > 0 
-    ? MOCK_RECIPES 
-    : [];
+  const handleGenerateRecipes = () => {
+    if (selectedIngredients.length === 0) {
+      toast({
+        title: "No ingredients selected",
+        description: "Please select at least one ingredient to generate recipes.",
+        variant: "destructive",
+      });
+      return;
+    }
+    generateMutation.mutate(selectedIngredients);
+  };
 
   return (
     <div className="min-h-screen">
@@ -160,7 +75,7 @@ export default function Home() {
         <Hero onGetStarted={handleGetStarted} />
 
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-12">
-          <div ref={selectorRef} className="mb-12">
+          <div ref={selectorRef} className="mb-8">
             <IngredientSelector
               selectedIngredients={selectedIngredients}
               onIngredientsChange={setSelectedIngredients}
@@ -168,19 +83,42 @@ export default function Home() {
           </div>
 
           {selectedIngredients.length > 0 && (
+            <div className="mb-8 flex items-center justify-center">
+              <Button 
+                size="lg"
+                onClick={handleGenerateRecipes}
+                disabled={generateMutation.isPending}
+                data-testid="button-generate-recipes"
+              >
+                {generateMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Generating Recipes...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="mr-2 h-5 w-5" />
+                    Generate Cocktail Recipes
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+
+          {recipes.length > 0 && (
             <div className="mb-8">
               <h2 className="text-3xl font-serif font-semibold mb-2">
-                Recipes You Can Make
+                Your Cocktail Recipes
               </h2>
               <p className="text-muted-foreground">
-                Found {filteredRecipes.length} cocktail{filteredRecipes.length !== 1 ? 's' : ''} with your ingredients
+                {recipes.length} cocktail{recipes.length !== 1 ? 's' : ''} created just for you
               </p>
             </div>
           )}
 
-          {filteredRecipes.length > 0 ? (
+          {recipes.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredRecipes.map((recipe) => (
+              {recipes.map((recipe) => (
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
@@ -188,15 +126,9 @@ export default function Home() {
                 />
               ))}
             </div>
-          ) : selectedIngredients.length > 0 ? (
-            <div className="text-center py-16">
-              <p className="text-muted-foreground">
-                No recipes found with these ingredients. Try adding more!
-              </p>
-            </div>
-          ) : (
+          ) : selectedIngredients.length === 0 ? (
             <EmptyState />
-          )}
+          ) : null}
         </div>
       </div>
 

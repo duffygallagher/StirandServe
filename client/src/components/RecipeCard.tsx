@@ -3,16 +3,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Heart, Clock, ChefHat } from "lucide-react";
 import { useState } from "react";
+import type { Recipe as BaseRecipe } from "@shared/schema";
 
-export interface Recipe {
-  id: string;
-  name: string;
-  description: string;
-  image: string;
-  difficulty: "Easy" | "Medium" | "Hard";
-  prepTime: string;
-  ingredients: Array<{ name: string; amount: string }>;
-  instructions: string[];
+export interface Recipe extends BaseRecipe {
+  image?: string;
   matchedIngredients?: number;
   totalIngredients?: number;
 }
@@ -37,6 +31,9 @@ export function RecipeCard({ recipe, onViewDetails, isFavorite = false, onToggle
     ? Math.round((recipe.matchedIngredients / recipe.totalIngredients) * 100)
     : 100;
 
+  // Use a placeholder image if none provided
+  const displayImage = recipe.image || `https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&h=600&fit=crop`;
+
   return (
     <Card 
       className="overflow-hidden hover-elevate cursor-pointer group"
@@ -45,7 +42,7 @@ export function RecipeCard({ recipe, onViewDetails, isFavorite = false, onToggle
     >
       <div className="relative aspect-video overflow-hidden">
         <img 
-          src={recipe.image} 
+          src={displayImage} 
           alt={recipe.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />

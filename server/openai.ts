@@ -2,11 +2,18 @@ import OpenAI from "openai";
 import type { Recipe } from "@shared/schema";
 
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// Initialize only if API key is present to prevent server crashes
+const openai = process.env.OPENAI_API_KEY 
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
 
 export async function generateCocktailRecipes(
   ingredients: string[]
 ): Promise<Recipe[]> {
+  if (!openai) {
+    throw new Error("OpenAI client not initialized. Please set OPENAI_API_KEY environment variable.");
+  }
+
   const prompt = `You are an expert mixologist. Given the following ingredients, create 3-5 unique cocktail recipes that use some or all of these ingredients:
 
 Ingredients: ${ingredients.join(", ")}
