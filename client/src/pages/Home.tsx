@@ -23,11 +23,7 @@ export default function Home() {
 
   const generateMutation = useMutation({
     mutationFn: async (ingredients: string[]) => {
-      const response = await apiRequest("/api/recipes/generate", {
-        method: "POST",
-        body: JSON.stringify({ ingredients }),
-        headers: { "Content-Type": "application/json" },
-      });
+      const response = await apiRequest("POST", "/api/recipes/generate", { ingredients });
       const data = await response.json() as { recipes: Recipe[] };
       return data;
     },
