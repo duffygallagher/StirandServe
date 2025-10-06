@@ -14,17 +14,45 @@ export interface Recipe extends BaseRecipe {
 interface RecipeCardProps {
   recipe: Recipe;
   onViewDetails: (recipe: Recipe) => void;
-  isFavorite?: boolean;
-  onToggleFavorite?: (id: string) => void;
 }
 
-export function RecipeCard({ recipe, onViewDetails, isFavorite = false, onToggleFavorite }: RecipeCardProps) {
-  const [favorite, setFavorite] = useState(isFavorite);
+const FAVORITES_STORAGE_KEY = 'stir-and-serve-favorites';
+
+export function RecipeCard({ recipe, onViewDetails }: RecipeCardProps) {
+  const [favorite, setFavorite] = useState(() => {
+    try {
+      const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
+      if (saved) {
+        const favorites = JSON.parse(saved) as string[];
+        return favorites.includes(recipe.id);
+      }
+    } catch (e) {
+      console.error('Failed to load favorites:', e);
+    }
+    return false;
+  });
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setFavorite(!favorite);
-    onToggleFavorite?.(recipe.id);
+    const newFavoriteState = !favorite;
+    setFavorite(newFavoriteState);
+    
+    try {
+      const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
+      let favorites: string[] = saved ? JSON.parse(saved) : [];
+      
+      if (newFavoriteState) {
+        if (!favorites.includes(recipe.id)) {
+          favorites.push(recipe.id);
+        }
+      } else {
+        favorites = favorites.filter(id => id !== recipe.id);
+      }
+      
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+    } catch (e) {
+      console.error('Failed to save favorite:', e);
+    }
   };
 
   const matchPercentage = recipe.matchedIngredients && recipe.totalIngredients
