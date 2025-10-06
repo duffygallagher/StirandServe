@@ -2,8 +2,10 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Heart, Clock, ChefHat } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Recipe as BaseRecipe } from "@shared/schema";
+
+const FAVORITES_STORAGE_KEY = 'stir-and-serve-favorites';
 
 export interface Recipe extends BaseRecipe {
   image?: string;
@@ -14,17 +16,29 @@ export interface Recipe extends BaseRecipe {
 interface RecipeCardProps {
   recipe: Recipe;
   onViewDetails: (recipe: Recipe) => void;
-  isFavorite?: boolean;
-  onToggleFavorite?: (id: string) => void;
 }
 
-export function RecipeCard({ recipe, onViewDetails, isFavorite = false, onToggleFavorite }: RecipeCardProps) {
-  const [favorite, setFavorite] = useState(isFavorite);
+export function RecipeCard({ recipe, onViewDetails }: RecipeCardProps) {
+  const [favorite, setFavorite] = useState(false);
+
+  useEffect(() => {
+    const favorites = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]') as string[];
+    setFavorite(favorites.includes(recipe.id));
+  }, [recipe.id]);
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setFavorite(!favorite);
-    onToggleFavorite?.(recipe.id);
+    const favorites = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]') as string[];
+    
+    if (favorite) {
+      const updated = favorites.filter(id => id !== recipe.id);
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(updated));
+      setFavorite(false);
+    } else {
+      favorites.push(recipe.id);
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+      setFavorite(true);
+    }
   };
 
   const matchPercentage = recipe.matchedIngredients && recipe.totalIngredients
